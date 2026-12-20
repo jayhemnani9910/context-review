@@ -1,0 +1,75 @@
+{
+ "funnel": {
+  "bic_candidates": 30015,
+  "bic_drop_before_time_cut": 12066,
+  "bic_drop_cosmetic_blame_only": 222,
+  "bic_drop_format_or_move_only": 23,
+  "bic_drop_huge_files": 2305,
+  "bic_drop_huge_lines": 4048,
+  "bic_drop_mass_rename": 3,
+  "bic_drop_merge_or_root": 70,
+  "bic_drop_test_only": 1,
+  "bic_kept": 11277,
+  "blamed_lines": 207975,
+  "blamed_lines_drop_cosmetic": 3790,
+  "bug_drop_repo_cap": 9596,
+  "clean_candidates": 44037,
+  "clean_drop_before_time_cut": 395,
+  "clean_drop_blamed_by_a_fix": 5742,
+  "clean_drop_docs_or_non_python_only": 12933,
+  "clean_drop_format_or_move_only": 237,
+  "clean_drop_huge_files": 1651,
+  "clean_drop_huge_lines": 3878,
+  "clean_drop_mass_rename": 20,
+  "clean_drop_merge_or_root": 4,
+  "clean_drop_repo_cap": 13831,
+  "clean_drop_reverted": 26,
+  "clean_drop_test_only": 3006,
+  "clean_kept": 16145,
+  "fix_commits": 64343,
+  "fix_drop_diffuse": 7901,
+  "fix_drop_huge_fix": 1122,
+  "fix_drop_no_deleted_source_lines": 21473,
+  "fix_kept": 33847,
+  "repos_mined": 140
+ },
+ "bugs": {
+  "dev": {
+   "tasks": 675,
+   "repos": 49,
+   "first": "2026-04-01",
+   "last": "2026-12-19"
+  },
+  "test": {
+   "tasks": 1006,
+   "repos": 74,
+   "first": "2026-04-01",
+   "last": "2026-12-19"
+  },
+  "fix_scope": {
+   "nonlocal": 456,
+   "local": 1225
+  },
+  "with_pr": 1504
+ },
+ "clean": {
+  "dev": {
+   "tasks": 845,
+   "repos": 48,
+   "first": "2026-04-01",
+   "last": "2026-06-20"
+  },
+  "test": {
+   "tasks": 1244,
+   "repos": 71,
+   "first": "2026-04-01",
+   "last": "2026-06-20"
+  },
+  "unused": {
+   "tasks": 225,
+   "repos": 16,
+   "first": "2026-04-01",
+   "last": "2026-06-20"
+  }
+ }
+}
