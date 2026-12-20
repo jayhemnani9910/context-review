@@ -42,11 +42,9 @@ _HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@")
 
 def render_diff(text: str, marked: dict[str, set[int]] | None = None) -> str:
     """A diff as HTML rows: new-side line numbers, +/- colours, `marked` lines highlighted."""
-    rows, path, new_no = [], "", 0
-    for i, line in enumerate(text.splitlines()):
-        if i >= MAX_DIFF_LINES:
-            rows.append('<div class="cut">… diff cut here; see the commit on GitHub</div>')
-            break
+    rows: list[tuple[str, str]] = []  # (class, html row)
+    path, new_no = "", 0
+    for line in text.splitlines():
         cls, num = "", ""
         if line.startswith("diff --git"):
             path = line.split(" b/", 1)[-1]
@@ -69,8 +67,33 @@ def render_diff(text: str, marked: dict[str, set[int]] | None = None) -> str:
         else:
             num = str(new_no)
             new_no += 1
-        rows.append(f'<div class="{cls}"><span class="n">{num}</span>{html.escape(line)}</div>')
-    return "\n".join(rows)
+        row = f'<div class="{cls}"><span class="n">{num}</span>{html.escape(line)}</div>'
+        rows.append((cls, row))
+    return "\n".join(_shorten(rows))
+
+
+CUT = '<div class="cut">… lines cut here; see the commit on GitHub</div>'
+
+
+def _shorten(rows: list[tuple[str, str]]) -> list[str]:
+    """At most MAX_DIFF_LINES rows. Past that, keep file headers and the rows near marked
+    lines first, so a long diff never hides what the labeller must judge."""
+    if len(rows) <= MAX_DIFF_LINES:
+        return [r for _, r in rows]
+    keep = {i for i, (c, _) in enumerate(rows) if c == "file"}
+    for i, (c, _) in enumerate(rows):
+        if c == "add defect":
+            keep.update(range(max(0, i - 15), min(len(rows), i + 16)))
+    keep.update(range(MAX_DIFF_LINES - min(len(keep), MAX_DIFF_LINES)))
+    out, last = [], -1
+    for i in sorted(keep):
+        if i != last + 1:
+            out.append(CUT)
+        out.append(rows[i][1])
+        last = i
+    if last != len(rows) - 1:
+        out.append(CUT)
+    return out
 
 
 def _show(repo_dir: Path, sha: str, paths: list[str]) -> str:

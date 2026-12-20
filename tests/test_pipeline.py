@@ -216,6 +216,16 @@ def test_render_diff_marks_defect_lines():
     assert '<div class="add defect"><span class="n">2</span>+c</div>' in out
 
 
+def test_long_diff_keeps_marked_lines():
+    n = audit.MAX_DIFF_LINES * 2
+    head = f"diff --git a/x.py b/x.py\n@@ -0,0 +1,{n} @@\n"
+    text = head + "".join(f"+l{i}\n" for i in range(n))
+    out = audit.render_diff(text, {"x.py": {n}})
+    assert f'<div class="add defect"><span class="n">{n}</span>+l{n - 1}</div>' in out
+    assert "lines cut here" in out
+    assert out.count("\n") < audit.MAX_DIFF_LINES + 50
+
+
 def test_clean_until_is_n_months_before_snapshot():
     assert CFG.clean_until_ts == day_ts("2026-06-21")
 
