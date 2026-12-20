@@ -1,0 +1,20 @@
+# data is mined or downloaded, never committed; runs are local
+/data/
+/runs/
+.notes/
+.env
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# editors / os
+.vscode/
+.idea/
+.DS_Store
