@@ -43,6 +43,24 @@ max_repo_size_mb = 1000
 repos_per_license = 60
 min_py_files = 50
 min_commits_after_cut = 100
+# Collections of independent examples, tutorials, skills, plugins, book code or project
+# templates: not one code base, so "codebase context" has no meaning there. Judged from the
+# repo description and layout, before any task was mined.
+exclude_repos = [
+  "anthropics/claude-plugins-official",
+  "bojieli/ai-agent-book",
+  "cookiecutter/cookiecutter-django",
+  "K-Dense-AI/scientific-agent-skills",
+  "mukul975/Anthropic-Cybersecurity-Skills",
+  "nextlevelbuilder/ui-ux-pro-max-skill",
+  "rohitg00/ai-engineering-from-scratch",
+  "shareAI-lab/learn-claude-code",
+  "Shubhamsaboo/awesome-llm-apps",
+  "sickn33/agentic-awesome-skills",
+  "TheAlgorithms/Python",
+  "wshobson/agents",
+  "Yuan1z0825/nature-skills",
+]
 
 # commit filters
 max_files = 20  # a commit touching more files is not one reviewable change

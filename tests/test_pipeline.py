@@ -89,9 +89,7 @@ def repo(tmp_path):
 
 
 def mine(r):
-    return szz.mine_repo(
-        r, day_ts("2026-04-01"), day_ts("2026-12-21"), day_ts("2026-06-21"), CFG.max_fix_files
-    )
+    return szz.mine_repo(r, day_ts("2026-04-01"), day_ts("2026-12-21"), CFG.max_fix_files)
 
 
 def test_fix_subjects():

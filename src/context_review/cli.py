@@ -49,6 +49,8 @@ def cmd_repos(args, cfg) -> None:
             log(f"{r.name}: clone failed: {str(e)[:120]}")
             return r
         repos.qualify(r, path, cfg.time_cut_ts, cfg.min_py_files, cfg.min_commits_after_cut)
+        if r.status == "ok" and r.name in cfg.exclude_repos:
+            r.status = "collection_not_one_code_base"
         log(f"{r.name}: {r.status}")
         return r
 
@@ -58,8 +60,14 @@ def cmd_repos(args, cfg) -> None:
     log(f"status: {dict(Counter(r.status for r in found))}")
 
 
-def ok_repos() -> list[repos.Repo]:
-    return [r for r in repos.read_repos(DATASET / "repos.csv") if r.status == "ok"]
+def ok_repos(cfg) -> list[repos.Repo]:
+    """Qualified repos. The exclusion list is applied here too, so it holds for a repos.csv
+    written before the list changed."""
+    return [
+        r
+        for r in repos.read_repos(DATASET / "repos.csv")
+        if r.status == "ok" and r.name not in cfg.exclude_repos
+    ]
 
 
 def cmd_lag(args, cfg) -> None:
@@ -69,7 +77,7 @@ def cmd_lag(args, cfg) -> None:
     month = 30.44 * 86400
     t = cfg.time_cut_ts
     cohort = (t - 36 * month, t - 24 * month)
-    pool = ok_repos()
+    pool = ok_repos(cfg)
     picked = random.Random(cfg.seed).sample(pool, min(args.repos, len(pool)))
     first_fix: dict[tuple[str, str], int] = {}
     for r in picked:
@@ -101,14 +109,12 @@ def cmd_lag(args, cfg) -> None:
 def cmd_mine(args, cfg) -> None:
     out_dir = DATA / "mined"
     out_dir.mkdir(parents=True, exist_ok=True)
-    todo = [r for r in ok_repos() if not (out_dir / f"{r.dirname}.json").exists()]
+    todo = [r for r in ok_repos(cfg) if not (out_dir / f"{r.dirname}.json").exists()]
     log(f"mining {len(todo)} repos")
 
     def one(r: repos.Repo) -> str:
         path = DATA / "repos" / f"{r.dirname}.git"
-        mined = szz.mine_repo(
-            path, cfg.time_cut_ts, cfg.snapshot_ts, cfg.clean_until_ts, cfg.max_fix_files
-        )
+        mined = szz.mine_repo(path, cfg.time_cut_ts, cfg.snapshot_ts, cfg.max_fix_files)
         tmp = out_dir / f"{r.dirname}.json.tmp"
         tmp.write_text(json.dumps(mined))
         tmp.rename(out_dir / f"{r.dirname}.json")
@@ -137,7 +143,7 @@ def cmd_build(args, cfg) -> None:
     bugs: list[Task] = []
     clean: list[Task] = []
     capped: Counter = Counter()
-    for r in ok_repos():
+    for r in ok_repos(cfg):
         path = DATA / "mined" / f"{r.dirname}.json"
         if not path.exists():
             counts["repos_not_mined"] += 1

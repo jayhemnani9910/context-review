@@ -138,7 +138,7 @@ def build_repo(repo: str, mined: dict, cfg: DataConfig, counts: Counter) -> tupl
     reverted = {c["reverts"] for c in mined["commits"].values() if c["reverts"]}
     clean = []
     for sha, c in sorted(mined["commits"].items()):
-        if c["commit_ts"] >= mined["clean_until_ts"]:
+        if c["commit_ts"] >= cfg.clean_until_ts:
             continue
         counts["clean_candidates"] += 1
         why = commit_filter(c, cfg)

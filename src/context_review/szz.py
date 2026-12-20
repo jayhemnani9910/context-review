@@ -56,8 +56,9 @@ def list_commits(repo: Path, since_ts: int, until_ts: int | None = None) -> dict
     return commits
 
 
-def describe(repo: Path, c: Commit) -> None:
-    """Fill in the source/test/cosmetic stats of a commit from its diff."""
+def describe(repo: Path, c: Commit) -> set[tuple[str, int]]:
+    """Fill in the source/test/cosmetic stats of a commit from its diff. Returns its
+    cosmetic lines."""
     files = commit_diff(repo, c.sha)
     cosmetic = classify.cosmetic_lines(files)
     c.n_source_files = sum(classify.is_source_path(f.new_path or f.old_path) for f in files)
@@ -78,6 +79,7 @@ def describe(repo: Path, c: Commit) -> None:
     )
     c.source_code_lines = len(code)
     c.cosmetic_source_lines = sum(k in cosmetic for k in code)
+    return cosmetic
 
 
 def commit_info(repo: Path, shas: list[str]) -> dict[str, tuple[int, int, int]]:
@@ -121,9 +123,7 @@ def blame_fix(repo: Path, c: Commit) -> tuple[list[tuple[str, str, int]], list[s
     return out, paths
 
 
-def mine_repo(
-    repo: Path, since_ts: int, until_ts: int, clean_until_ts: int, max_fix_files: int
-) -> dict:
+def mine_repo(repo: Path, since_ts: int, until_ts: int, max_fix_files: int) -> dict:
     """Everything the dataset builder needs from one repo, as plain JSON-able data."""
     head = git(repo, "rev-parse", "HEAD").strip()
     commits = list_commits(repo, since_ts, until_ts)
@@ -140,33 +140,22 @@ def mine_repo(
         fix.blamed = [(sha, path, n, False) for sha, path, n in blamed]
         fixes.append(fix)
 
-    # Describe every blamed commit in range, and every clean candidate.
+    # Describe every commit in range: blamed ones are task candidates, the rest are clean
+    # candidates, whatever clean window the study settles on.
     blamed_shas = {b[0] for f in fixes for b in f.blamed}
-    for sha in blamed_shas & commits.keys():
-        describe(repo, commits[sha])
-    for c in commits.values():
-        if c.commit_ts < clean_until_ts and c.n_source_files is None:
-            describe(repo, c)
+    cosmetic = {sha: describe(repo, c) for sha, c in commits.items()}
 
     # Mark blamed lines that were only moved or reformatted in the blamed commit.
-    cosmetic_cache: dict[str, set[tuple[str, int]]] = {}
     for f in fixes:
-        marked = []
-        for sha, path, n, _ in f.blamed:
-            if sha in commits:
-                if sha not in cosmetic_cache:
-                    cosmetic_cache[sha] = classify.cosmetic_lines(commit_diff(repo, sha))
-                marked.append((sha, path, n, (path, n) in cosmetic_cache[sha]))
-            else:
-                marked.append((sha, path, n, False))
-        f.blamed = marked
+        f.blamed = [
+            (sha, path, n, (path, n) in cosmetic.get(sha, set())) for sha, path, n, _ in f.blamed
+        ]
 
     outside = sorted(blamed_shas - commits.keys())
     return {
         "head": head,
         "since_ts": since_ts,
         "until_ts": until_ts,
-        "clean_until_ts": clean_until_ts,
         "commits": {sha: asdict(c) for sha, c in commits.items()},
         "outside": {sha: list(v) for sha, v in commit_info(repo, outside).items()},
         "fixes": [asdict(f) for f in fixes],

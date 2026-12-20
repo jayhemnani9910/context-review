@@ -18,6 +18,7 @@ class DataConfig:
     repos_per_license: int
     min_py_files: int
     min_commits_after_cut: int
+    exclude_repos: list[str]
     max_files: int
     max_changed_lines: int
     mass_rename_min: int
