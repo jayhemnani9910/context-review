@@ -1,0 +1,31 @@
+[project]
+name = "context-review"
+version = "0.1.0"
+description = "Code review for pull requests that reads the surrounding repository, not just the diff."
+readme = "README.md"
+license = "MIT"
+authors = [
+    { name = "Jay Hemnani", email = "193022578+jayhemnani9910@users.noreply.github.com" }
+]
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+crev = "context_review.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.8"]
+
+[build-system]
+requires = ["uv_build>=0.12.5,<0.13.0"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
