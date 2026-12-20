@@ -218,3 +218,39 @@ def test_render_diff_marks_defect_lines():
 
 def test_clean_until_is_n_months_before_snapshot():
     assert CFG.clean_until_ts == day_ts("2026-06-21")
+
+
+def test_bics_of_dropped_fixes_are_not_candidates():
+    commit_rec = {
+        "n_parents": 1,
+        "author_ts": CFG.time_cut_ts,
+        "commit_ts": CFG.time_cut_ts,
+        "subject": "Add x",
+        "n_files": 1,
+        "n_lines": 2,
+        "n_renames": 0,
+        "reverts": None,
+        "n_source_files": 1,
+        "n_test_files": 0,
+        "source_code_lines": 2,
+        "cosmetic_source_lines": 0,
+        "source_paths": ["a.py"],
+    }
+    shas = [f"{i:040d}" for i in range(5)]
+    mined = {
+        "commits": {s: dict(commit_rec) for s in shas},
+        "outside": {},
+        "fixes": [  # blames 4 commits: more than max_bics_per_fix, so dropped as diffuse
+            {
+                "sha": "f" * 40,
+                "commit_ts": CFG.time_cut_ts + 10,
+                "status": "ok",
+                "source_paths": ["a.py"],
+                "blamed": [[s, "a.py", 1, False] for s in shas[:4]],
+            },
+        ],
+    }
+    counts = Counter()
+    bugs, _ = build_repo("o/r", mined, CFG, counts)
+    assert bugs == [] and counts["fix_drop_diffuse"] == 1
+    assert counts["bic_candidates"] == 0 and counts["bic_drop_cosmetic_blame_only"] == 0

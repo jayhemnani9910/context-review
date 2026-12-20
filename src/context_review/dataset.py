@@ -71,6 +71,7 @@ def build_repo(repo: str, mined: dict, cfg: DataConfig, counts: Counter) -> tupl
     lines_by_bic: dict[str, dict[str, set[int]]] = defaultdict(lambda: defaultdict(set))
     fixes_by_bic: dict[str, dict[str, int]] = defaultdict(dict)
     fix_paths_by_bic: dict[str, set[str]] = defaultdict(set)
+    candidates: set[str] = set()  # commits blamed by a kept fix
     ever_blamed: set[str] = set()  # by any fix, before any rule: for the clean check
     for fix in mined["fixes"]:
         counts["fix_commits"] += 1
@@ -82,6 +83,7 @@ def build_repo(repo: str, mined: dict, cfg: DataConfig, counts: Counter) -> tupl
             counts["fix_drop_diffuse"] += 1
             continue
         counts["fix_kept"] += 1
+        candidates |= {b[0] for b in fix["blamed"]}
         for sha, path, line, cosmetic in fix["blamed"]:
             counts["blamed_lines"] += 1
             if cosmetic:
@@ -93,7 +95,6 @@ def build_repo(repo: str, mined: dict, cfg: DataConfig, counts: Counter) -> tupl
 
     # 2. bug-introducing commits
     bugs = []
-    candidates = {b[0] for f in mined["fixes"] if f["status"] == "ok" for b in f["blamed"]}
     for sha in sorted(candidates):
         counts["bic_candidates"] += 1
         if sha not in lines_by_bic:

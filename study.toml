@@ -72,7 +72,12 @@ max_fix_files = 20  # larger "fixes" are rarely one bug fix
 max_bics_per_fix = 3  # a fix that blames more commits points nowhere in particular
 max_tasks_per_repo = 20
 
-# clean commits: never blamed by any later fix in the N months they had to be found
+# Clean commits: never blamed by any later fix in the N months they had to be found.
+# N from dataset/lag.json (`crev lag`, 30 seeded repos, history before the cut): of commits
+# whose bug was fixed within 24 months, 70% got their first fix within 6 months (55% within
+# 3, 79% within 9; median 2.4 months). 6 is also the largest N that leaves a clean window
+# after the cut: 2026-04-01 to 2026-06-21. Some clean commits still hold a bug found later;
+# clean results are reported as an upper bound on false alarms.
 clean_months = 6
 
 # split: disjoint repos, dev holds about this share of bug tasks
