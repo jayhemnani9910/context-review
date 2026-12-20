@@ -131,6 +131,11 @@ secondary = [
 # fix_scope: "local" when every source file the fix changes was changed by the buggy commit,
 # else "nonlocal" (the repair reaches code outside the diff, where context should matter)
 strata = ["fix_scope", "diff_size_tercile"]
+# A bug task whose SZZ blame spans many lines is easy to hit within +-line_tolerance
+# (47 of 1681 bug tasks blame more than 20 lines; the largest blames 120). Every location
+# metric (recall_at_5, precision, fp_per_task_bug) is reported twice: on all bug tasks
+# (primary) and on bug tasks blaming at most this many lines (sensitivity).
+max_blamed_lines_sensitivity = 20
 
 [eval.stats]
 paired_test = "mcnemar"  # each arm vs diff, per bug task

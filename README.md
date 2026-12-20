@@ -15,6 +15,14 @@ repository, its license and the commit it was read at).
 - `clean.jsonl`: commits that no later fix touched.
 - `funnel.json`: how many candidates each filter dropped.
 
+Limits:
+- Bug commits run to December 2026, but a bug counts only once it is fixed, so late bug
+  commits are the quickly fixed ones.
+- Clean commits stop at 2026-06-20 (six months with no fix before the snapshot), so the bug
+  and clean sets cover different months. Six months catches about 70% of first fixes
+  (`dataset/lag.json`), so some clean commits hold bugs not fixed yet; their false-alarm
+  rate is an upper bound.
+
 The study, its filters and its metrics are fixed in `study.toml`.
 
 ```sh
