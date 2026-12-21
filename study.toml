@@ -1,0 +1,145 @@
+# Pre-registered study design. Fixed before any dev result is seen. A change after that goes
+# in [[amendment]] with a date and a reason, never as a silent edit.
+
+# ---------------------------------------------------------------- models and cutoffs
+
+[models]
+reviewer = "gemini:gemini-3.5-flash-lite"
+# Judge for the secondary (semantic) metric: a different model from every reviewer.
+judge = "gemini:gemma-4-31b-it"
+# Second reviewer, added when the shared GPU is free.
+local_reviewer = "ollama:qwen3.5:9b"
+
+[cutoffs."gemini:gemini-3.5-flash-lite"]
+cutoff = "2026-03"
+source = "https://deepmind.google/models/model-cards/gemini-3-5-flash-lite/"
+quote = "The knowledge cutoff date for Gemini 3.5 Flash-Lite is March 2026"
+
+[cutoffs."gemini:gemma-4-31b-it"]
+cutoff = "2025-01"
+source = "https://huggingface.co/google/gemma-4-31b-it"
+quote = "...with a cutoff date of January 2025."
+
+[cutoffs."ollama:qwen3.5:9b"]
+# No cutoff is published. The model was released on 2026-02-17, so its training data ends
+# before that date.
+cutoff = "2026-02"
+source = "https://huggingface.co/Qwen/Qwen3.5-9B ; https://www.alibabacloud.com/blog/602894"
+quote = "no stated cutoff; release date used as an upper bound"
+
+# ---------------------------------------------------------------- data
+
+[data]
+# First day after the latest cutoff above (March 2026). Both the author date and the commit
+# date of every task commit must be on or after this day.
+time_cut = "2026-04-01"
+# Mining snapshot: commits after this date are not used.
+snapshot = "2026-12-21"
+
+# repository selection
+licenses = ["MIT", "Apache-2.0", "BSD-3-Clause", "BSD-2-Clause"]
+min_stars = 500
+max_repo_size_mb = 1000
+repos_per_license = 60
+min_py_files = 50
+min_commits_after_cut = 100
+# Collections of independent examples, tutorials, skills, plugins, book code or project
+# templates: not one code base, so "codebase context" has no meaning there. Judged from the
+# repo description and layout, before any task was mined.
+exclude_repos = [
+  "anthropics/claude-plugins-official",
+  "bojieli/ai-agent-book",
+  "cookiecutter/cookiecutter-django",
+  "K-Dense-AI/scientific-agent-skills",
+  "mukul975/Anthropic-Cybersecurity-Skills",
+  "nextlevelbuilder/ui-ux-pro-max-skill",
+  "rohitg00/ai-engineering-from-scratch",
+  "shareAI-lab/learn-claude-code",
+  "Shubhamsaboo/awesome-llm-apps",
+  "sickn33/agentic-awesome-skills",
+  "TheAlgorithms/Python",
+  "wshobson/agents",
+  "Yuan1z0825/nature-skills",
+]
+
+# commit filters
+max_files = 20  # a commit touching more files is not one reviewable change
+# changed lines (added + deleted): keeps the diff near 6K tokens, so a 16K-token context
+# budget, the instructions and the reply fit the smallest window in the study (32K, local)
+max_changed_lines = 500
+mass_rename_min = 5  # >= 5 renames that are also at least half of the changed files
+max_fix_files = 20  # larger "fixes" are rarely one bug fix
+max_bics_per_fix = 3  # a fix that blames more commits points nowhere in particular
+max_tasks_per_repo = 20
+
+# Clean commits: never blamed by any later fix in the N months they had to be found.
+# N from dataset/lag.json (`crev lag`, 30 seeded repos, history before the cut): of commits
+# whose bug was fixed within 24 months, 70% got their first fix within 6 months (55% within
+# 3, 79% within 9; median 2.4 months). 6 is also the largest N that leaves a clean window
+# after the cut: 2026-04-01 to 2026-06-21. Some clean commits still hold a bug found later;
+# clean results are reported as an upper bound on false alarms.
+clean_months = 6
+
+# split: disjoint repos, dev holds about this share of bug tasks
+dev_share = 0.4
+seed = 0
+
+# human audit of SZZ labels
+audit_size = 50
+
+# ---------------------------------------------------------------- evaluation (fixed now)
+
+[eval]
+# Each arm gets the diff plus at most this many context tokens; every arm except
+# diff-only is padded to it, so "more relevant context" is not "a longer prompt".
+context_budget_tokens = 16000
+max_comments = 10  # the reviewer returns at most 10 comments, most important first
+primary_top_k = 5  # recall counts the first 5 comments
+# A comment hits a defect when it names the file and a line within this many lines of a
+# defect line. 3 is primary; 0 (exact line) is reported too.
+line_tolerance = 3
+line_tolerance_secondary = 0
+
+arms = [
+  "diff",            # diff only (with 3 lines of diff context)
+  "enclosing",       # + enclosing function / class of each hunk
+  "callgraph",       # + callers and callees of changed functions (static)
+  "tests",           # + tests that reference changed functions or modules
+  "history",         # + recent commits on the changed lines and co-changed files
+  "bm25",            # + top BM25 chunks from the repo, query = the diff
+  "all",             # all of the above, in a fixed order, cut to the budget
+  "noise",           # + random repo code of the same size: the length control
+  "verifier",        # F2: diff-only comments, then kept or dropped with "all" context
+  "agentic",         # tool-calling reviewer with the same token budget
+]
+baselines = [
+  "all_hunks",       # one comment per changed hunk: recall ceiling, precision floor
+  "random_hunks",    # max_comments random changed lines, seeded
+  "static",          # ruff + semgrep + pyright findings on changed lines
+  "diff_ksample",    # diff-only sampled k times, union ranked by votes, matched in tokens
+]
+
+[eval.metrics]
+primary = "recall_at_5"  # share of bug tasks with a hit among the first 5 comments
+secondary = [
+  "precision",            # hits / comments on bug tasks
+  "fp_per_task_bug",      # comments that hit no defect line, per bug task
+  "fp_per_task_clean",    # comments per clean task (all count as false alarms)
+  "judge_match",          # LLM judge: comment describes the defect (validated, kappa)
+  "tokens_in", "tokens_out", "latency_s", "calls",
+]
+# fix_scope: "local" when every source file the fix changes was changed by the buggy commit,
+# else "nonlocal" (the repair reaches code outside the diff, where context should matter)
+strata = ["fix_scope", "diff_size_tercile"]
+# A bug task whose SZZ blame spans many lines is easy to hit within +-line_tolerance
+# (47 of 1681 bug tasks blame more than 20 lines; the largest blames 120). Every location
+# metric (recall_at_5, precision, fp_per_task_bug) is reported twice: on all bug tasks
+# (primary) and on bug tasks blaming at most this many lines (sensitivity).
+max_blamed_lines_sensitivity = 20
+
+[eval.stats]
+paired_test = "mcnemar"  # each arm vs diff, per bug task
+bootstrap = 10000
+alpha = 0.05
+correction = "holm"      # across the arm-vs-diff comparisons
+test_runs = 1            # the test split is run once, after every choice is fixed on dev
